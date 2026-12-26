@@ -1,0 +1,7 @@
+MNIST-12, unchanged ONNX model and corresponding reference I/O (converted to
+JSON in tests/reference.json). Copyright the ONNX Model Zoo contributors.
+Model card: https://huggingface.co/onnxmodelzoo/mnist-12
+File: https://huggingface.co/onnxmodelzoo/mnist-12/resolve/main/mnist-12.onnx
+SHA-256: 5c688690f8bacf667d4c2074af5ad0646ca328d7ab03eccf944a65b320171bdd
+Source and test data: https://github.com/onnx/models/tree/main/validated/vision/classification/mnist
+Apache License 2.0 (repository and Hugging Face metadata) in LICENSE.
