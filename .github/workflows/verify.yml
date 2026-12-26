@@ -1,0 +1,49 @@
+name: Verify public image
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Build, test and publish']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Pull from GHCR using an empty Docker configuration
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker pull --platform linux/amd64 "$IMAGE"
+          docker image inspect "$IMAGE" --format '{{.RepoDigests}} {{.Os}}/{{.Architecture}} {{.Size}}'
+          docker run --rm --network none "$IMAGE" python -m pip check
+      - name: Test the downloaded image
+        run: |
+          docker run -d --name mnist --read-only --tmpfs /tmp --cpus=4 --memory=16g -p 127.0.0.1:8080:8080 "$IMAGE"
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 4 http://127.0.0.1:8080/v2/health/ready
+          python3 tests/contract.py
+      - name: Generate the image SBOM with Syft
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          image: ${{ env.IMAGE }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          artifact-name: sbom.spdx.json
+      - name: Check expected Python packages in the SBOM
+        run: |
+          python3 - <<'PY'
+          import json
+          packages = json.load(open("sbom.spdx.json"))["packages"]
+          versions = {p["name"]: p.get("versionInfo") for p in packages}
+          for name in ("fastapi", "uvicorn", "onnx"):
+              print(name, versions[name])
+          PY
