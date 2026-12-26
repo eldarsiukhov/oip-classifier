@@ -21,7 +21,7 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build Linux image and check size
@@ -35,7 +35,7 @@ jobs:
       - name: Start service and exercise the HTTP contract
         run: |
           docker run -d --name mnist --read-only --tmpfs /tmp --cpus=4 --memory=16g -p 127.0.0.1:8080:8080 "$IMAGE:$GITHUB_SHA"
-          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/v2/health/ready
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors --max-time 4 http://127.0.0.1:8080/v2/health/ready
           python3 tests/contract.py
       - name: Load test
         run: |
@@ -44,7 +44,7 @@ jobs:
           cat benchmark.json >> "$GITHUB_STEP_SUMMARY"
       - name: Save benchmark
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: load-test
           path: benchmark.json

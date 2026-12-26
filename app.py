@@ -60,7 +60,7 @@ def predict(values):
     return y.ravel().tolist()
 
 
-# No request is accepted until every worker has loaded and exercised the graph.
+# Warm up this worker before serving traffic.
 predict([0.0] * 784)
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -74,7 +74,7 @@ async def http_error(request, exc):
 @app.get("/v2")
 @app.get("/v2/")
 async def server():
-    return {"name": MODEL, "version": "1.0", "extensions": ["model_repository"]}
+    return {"name": MODEL, "version": "1.0", "extensions": []}
 
 
 @app.get("/v2/health/live")
